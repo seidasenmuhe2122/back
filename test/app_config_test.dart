@@ -172,14 +172,21 @@ void main() {
     expect(() => AppConfig.apiBaseUrl, throwsStateError);
     expect(
       AppConfig.validatedAdminApiBaseUrl(
-        'https://ven-app-4g3p.onrender.com',
+        'https://back-p9qu.onrender.com',
         releaseBuild: true,
       ),
-      'https://ven-app-4g3p.onrender.com',
+      'https://back-p9qu.onrender.com',
     );
     expect(
       () => AppConfig.validatedAdminApiBaseUrl(
         'https://ven-app.onrender.com',
+        releaseBuild: true,
+      ),
+      throwsStateError,
+    );
+    expect(
+      () => AppConfig.validatedAdminApiBaseUrl(
+        'https://ven-app-4g3p.onrender.com',
         releaseBuild: true,
       ),
       throwsStateError,
@@ -195,7 +202,7 @@ void main() {
 
   test('public news uses Firebase content as the canonical source', () {
     expect(AppConfig.firebaseNewsEnabled, isTrue);
-    expect(AppConfig.adminApiBaseUrl, 'https://ven-app-4g3p.onrender.com');
+    expect(AppConfig.adminApiBaseUrl, 'https://back-p9qu.onrender.com');
     expect(AppConfig.apiBaseUrlOrNull, isNull);
     expect(
       AppConfig.validatedApiBaseUrl(

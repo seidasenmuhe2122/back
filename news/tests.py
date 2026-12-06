@@ -3976,7 +3976,7 @@ class ProductionDatabaseSettingsTests(SimpleTestCase):
             'DJANGO_ALLOWED_HOSTS': 'api.example.test',
             'DATABASE_URL': 'postgresql://localhost/ven_test',
             'DJANGO_MEDIA_ROOT': '/srv/ven-app/shared/media',
-            'RENDER_EXTERNAL_HOSTNAME': 'ven-app-4g3p.onrender.com',
+            'RENDER_EXTERNAL_HOSTNAME': 'back-p9qu.onrender.com',
             'RENDER_SERVICE_NAME': 'ven-app',
         }
         settings_module = load_settings_with_environment(production_environment)
@@ -3984,11 +3984,11 @@ class ProductionDatabaseSettingsTests(SimpleTestCase):
 
         render_settings = load_settings_with_environment({
             **production_environment,
-            'DJANGO_ALLOWED_HOSTS': 'ven-app-4g3p.onrender.com',
+            'DJANGO_ALLOWED_HOSTS': 'back-p9qu.onrender.com',
         })
         self.assertEqual(
             render_settings.ALLOWED_HOSTS,
-            ['ven-app-4g3p.onrender.com'],
+            ['back-p9qu.onrender.com'],
         )
 
         with self.assertRaisesRegex(RuntimeError, 'Render preview hosts'):

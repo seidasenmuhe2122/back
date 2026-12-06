@@ -46,7 +46,7 @@ After reviewing the Firestore Rules and migration report, deploy Firebase config
 firebase deploy --only firestore:rules,firestore:indexes,hosting
 ```
 
-Deploy the Render notification gateway separately. Configure the Render secret `FIREBASE_SERVICE_ACCOUNT_JSON` for project `ven-app-eefd2`; keep `DJANGO_SECRET_KEY` generated/secret and `DJANGO_ALLOWED_HOSTS=ven-app-4g3p.onrender.com`. No SQL database or media disk is required by the notification gateway.
+Deploy the Render notification gateway separately. Configure the Render secret `FIREBASE_SERVICE_ACCOUNT_JSON` for project `ven-app-eefd2`; keep `DJANGO_SECRET_KEY` generated/secret and `DJANGO_ALLOWED_HOSTS=back-p9qu.onrender.com`. The mobile notification gateway URL must also be `https://back-p9qu.onrender.com`. No SQL database or media disk is required by the notification gateway.
 
 ## Release validation still required
 

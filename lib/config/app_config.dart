@@ -67,7 +67,7 @@ class AppConfig {
   );
   static const String _apiBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const String _defaultAdminApiBaseUrl =
-      'https://ven-app-4g3p.onrender.com';
+      'https://back-p9qu.onrender.com';
 
   static String? validatedApiBaseUrl(
     String configuredUrl, {
@@ -128,7 +128,7 @@ class AppConfig {
     );
     if (releaseBuild &&
         baseUrl != null &&
-        Uri.parse(baseUrl).host.toLowerCase() != 'ven-app-4g3p.onrender.com') {
+        Uri.parse(baseUrl).host.toLowerCase() != 'back-p9qu.onrender.com') {
       throw StateError(
         'The notification gateway must use the verified VEN APP Render service.',
       );

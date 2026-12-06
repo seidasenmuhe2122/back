@@ -87,7 +87,7 @@ if IS_PRODUCTION:
             valid_host = False
         if not valid_host:
             raise RuntimeError('DJANGO_ALLOWED_HOSTS must contain hostnames only.')
-    approved_render_hosts = {'ven-app-4g3p.onrender.com'}
+    approved_render_hosts = {'back-p9qu.onrender.com'}
     if any(
         host.lower() == 'onrender.com'
         or (
