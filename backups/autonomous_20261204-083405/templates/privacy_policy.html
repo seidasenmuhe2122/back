@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Privacy policy for the VEN APP mobile application.">
+  <title>Privacy Policy | VEN APP</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #18212f; background: #f4f6fa; }
+    body { margin: 0; line-height: 1.65; }
+    main { box-sizing: border-box; max-width: 860px; margin: 2rem auto; padding: 2rem; background: #fff; border-radius: 14px; box-shadow: 0 8px 30px #18212f12; }
+    h1, h2 { line-height: 1.25; }
+    h1 { margin-top: 0; color: #132d55; }
+    h2 { margin-top: 2rem; color: #173c70; }
+    a { color: #0759ad; }
+    .updated { color: #536274; }
+    footer { border-top: 1px solid #dfe5ec; margin-top: 2rem; padding-top: 1rem; }
+    @media (max-width: 600px) { main { margin: 0; padding: 1.25rem; border-radius: 0; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>VEN APP Privacy Policy</h1>
+  <p class="updated">Last updated: November 5, 2026</p>
+  <p>This notice describes information handled by the VEN APP Flutter mobile client and the separate Django API present in the project source. The data controller is <strong>Seid Asen Muhe</strong>, Ethiopia. Questions can be sent to <a href="mailto:xiosnipers12@gmail.com">xiosnipers12@gmail.com</a>.</p>
+
+  <h2>Public browsing and on-device information</h2>
+  <p>You can browse the public news experience without registering or signing in. The mobile app stores language and reading-size preferences, bookmarks, recent reading history, and cached article content on your device. This data is stored using the device's app storage and is removed when app data is cleared or the app is uninstalled.</p>
+  <p>The production mobile client reads public articles, categories, and app settings from Firebase Cloud Firestore. Debug builds may be configured to use the Django API instead. Google and Firebase may process network, app, and device information needed to deliver, secure, and operate those services. Firebase App Check is enabled by the release client on supported Android and iOS devices and uses platform app/device-integrity services.</p>
+
+  <h2>Administrator access and selected images</h2>
+  <p>The app includes a restricted administrator sign-in, not a public reader account feature. Authorized administrators may authenticate with Firebase Authentication; the app checks trusted role claims and a matching Firestore role record. Debug builds can also be configured to use the separate Django administrator API. The mobile client does not create Firebase reader accounts.</p>
+  <p>Administrator content tools can open the system photo picker so an administrator can select an article image. The app does not request location, contacts, microphone, or camera permissions in its Android manifest. Normal public browsing does not select or upload photos.</p>
+
+  <h2>Advertising and consent</h2>
+  <p>The Google Mobile Ads SDK and Google User Messaging Platform are included in the project. Ads are disabled by default in release builds. If a release is explicitly configured to serve ads, Google may process ad request, device, and ad-interaction information under Google's terms and privacy disclosures. The app applies child age treatment and a G maximum content rating to ad requests, including requests from users whose age is unknown. Consent forms and privacy options depend on the UMP messages configured for the service and applicable requirements.</p>
+
+  <h2>Separate account and notification APIs</h2>
+  <p>The Flutter reader does not include public registration, reader sign-in, Firebase Messaging, or a notification inbox. The separate Django backend source does include registration, login, and notification API endpoints. Those endpoints can process account or notification information if a separate client or deployment uses them. In particular, registration can process a username, email address, and password, and notification endpoints can process device tokens, preferences, and delivery history. The regular Flutter reader does not call those registration or notification endpoints.</p>
+  <p>Accounts created through a separate service can be subject to its own data handling and deletion procedures. See the <a href="/account-deletion/">account deletion information</a> or contact support. Do not send passwords or sign-in codes by email.</p>
+
+  <h2>Sharing, service providers, and choices</h2>
+  <p>When you choose to share an article, the selected text or link is handed to the app you choose. External websites and services have their own privacy practices. Google Firebase, Google Mobile Ads when enabled, and mobile platform providers process information needed to deliver their services. Local preferences and cached content can be removed by clearing app storage or uninstalling the app.</p>
+  <p>This policy describes the client and backend source currently available for review. Production Firebase, AdMob, and Django deployment settings and Google Play declarations must be verified by the service owner before release. This notice may be updated as the service changes.</p>
+
+  <h2>Account deletion requests</h2>
+  <p>The mobile app does not have public account creation or an in-app account deletion screen. The project does contain a separate Django registration API. If you have an account created through that service and want it deleted, use the contact instructions on our <a href="/account-deletion/">account deletion page</a>.</p>
+
+  <h2>Security and changes</h2>
+  <p>Reasonable technical measures are used to protect information, but no internet transmission or storage method can be guaranteed completely secure. Contact support with questions about this notice or a privacy request.</p>
+
+  <footer>
+    <p><strong>Data controller:</strong> Seid Asen Muhe, Ethiopia</p>
+    <p><strong>Contact:</strong> <a href="mailto:xiosnipers12@gmail.com">xiosnipers12@gmail.com</a></p>
+  </footer>
+</main>
+</body>
+</html>

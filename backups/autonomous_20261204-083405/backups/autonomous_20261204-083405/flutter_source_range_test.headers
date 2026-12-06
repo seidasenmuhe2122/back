@@ -1,0 +1,17 @@
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: https://render.githubusercontent.com
+content-disposition: attachment; filename=flutter-3.50.1.zip
+Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox
+Content-Type: application/zip
+cross-origin-resource-policy: cross-origin
+ETag: "c602e2bc3e3844aa9c667909cb1e934cfea286167436bd39deb44eb431e80a47"
+Strict-Transport-Security: max-age=31536000
+Vary: Authorization,Accept-Encoding
+X-Content-Type-Options: nosniff
+X-Frame-Options: deny
+X-XSS-Protection: 1; mode=block
+Date: Thu, 03 Dec 2026 14:22:20 GMT
+Transfer-Encoding: chunked
+X-GitHub-Request-Id: C7D8:26C8F5:2A24B2:2CACE3:6B117B1B
+x-github-edge-region: fra
+

@@ -1,0 +1,73 @@
+VEN APP local release verification
+Verification date: 2026-12-05
+Release status: NOT PRODUCTION READY
+
+Application
+-----------
+Application ID: com.venapp.app
+Display name: VEN APP
+Version name: 1.0.0
+Version code: 1
+
+Signing certificate
+-------------------
+Alias: venapp-upload
+SHA-256 certificate fingerprint:
+73:E3:80:B5:B5:92:F2:48:70:A0:61:FE:FE:33:35:4A:97:EB:54:97:D3:B6:CC:BF:32:FB:19:E3:CF:07:36:09
+
+The fingerprint above was independently verified from the configured local
+keystore and both release artifacts. The APK passed Android apksigner
+verification (v2 signature); the AAB passed jarsigner verification. The AAB
+verification reported that the upload certificate is self-signed, which is
+expected for this signing certificate; signature verification succeeded.
+The fingerprint has NOT been matched against Google Play Console. The Play
+Console app has not yet been created.
+
+Release artifacts
+-----------------
+VEN-APP-1.0.0+1.apk
+  Size: 66,047,553 bytes
+  SHA-256: 1DC289EC6924391310F6C747B5CAC913839B252C8C012705D696E9E50C0F2E6F
+  Verification: apksigner verify passed; package/version/name read from APK.
+
+VEN-APP-1.0.0+1.aab
+  Size: 68,805,063 bytes
+  SHA-256: 30427874778B2A07BD8D688EABF5A6787F81240DAAB6D7A25470BFE1F0DBFDFE
+  Verification: jarsigner -verify passed; bundle manifest confirms package
+  and version. Certificate fingerprint matches the APK and expected upload
+  certificate fingerprint.
+
+Build environment and safeguards
+--------------------------------
+Flutter 3.50.1 / Dart 3.14.0; Android SDK 36; project-scoped JDK 17. Java
+27.0.1 remains the system default. Flutter dependency resolution passed.
+Release signing uses the local ignored signing properties and the authorized
+venapp-upload key. Debug signing remains unchanged.
+
+No signing password, private key, keystore, service-account credential, or
+.env secret is included in this report or release package. No Google Play
+Console match, upload, publication, deployment, or live Firebase/Render
+operation was performed.
+
+Remaining gates
+---------------
+- Device smoke test: PASS on an authorized Samsung SM-A066B, Android 16
+  (SDK 36). The verified APK installed successfully with adb install -r;
+  com.venapp.app was not installed before this test.
+- Launcher discovery and launch: PASS. com.venapp.app/.MainActivity started
+  successfully and remained the resumed activity with the process running.
+- Home, Bookmarks, and Settings screens rendered and navigation worked.
+  Home displayed "No articles found for this filter"; Bookmarks displayed
+  "No saved articles yet." No settings, account, or production data was
+  modified.
+- Sanitized logcat: no fatal crash, missing-resource, permission-denial, or
+  explicit network-exception markers. Four app-tagged error messages reported
+  "Invalid base format! req_base_format = 0x0" (formats 0x38 and 0x3b);
+  screens rendered and the process stayed active.
+- Authenticated flows, notifications/push, article details/search, and
+  backend data flows remain unverified. No credentials were entered, and the
+  home list was empty.
+- Play Console setup and upload-certificate association: owner action pending.
+- firestore-tests full npm audit: 8 development/test findings remain (5 high,
+  3 moderate); production audit has 0 findings. No safe in-range dependency
+  update was available, and npm audit fix made no lockfile change.

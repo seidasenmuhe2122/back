@@ -1,0 +1,154 @@
+VEN APP release-pipeline verification
+Run date: 2026-12-04
+Working tree: C:\VEN_APP
+Status: NOT PRODUCTION READY
+
+Summary
+-------
+The active Flutter SDK executes. Flutter tests and the complete Django test
+suite pass. Python dependency vulnerabilities found during this run were
+remediated to the fixed releases and the follow-up audit is clean. Android
+release builds remain blocked: the Android command-line-tools download timed
+out, Android SDK/ADB are unavailable, Java 17 could not be installed through
+the current-user package installer, and no active-project owner-controlled
+release keystore is configured. No APK, AAB, or current release ZIP was made.
+No live Firebase/Render, account, rules, deployment, Play Console, or Git
+remote operation was performed.
+
+Local changes made
+------------------
+- Removed the unused invalid private named parameter from
+  lib\services\admin_control_service.dart; it caused four test libraries to
+  fail compilation.
+- Excluded backups/** from analyzer input because nested historical project
+  snapshots were being linted as if they were current source.
+- Updated the three vulnerable Python dependency pins listed below.
+- `flutter pub get` refreshed four entries in pubspec.lock.
+- Updated RELEASE_STATUS.md and ANDROID_RELEASE_GUIDE.md with these verified
+  results and remaining owner/toolchain gates.
+
+Evidence format
+---------------
+Full stdout, stderr, command, working directory, start/end timestamps, and
+actual exit code are kept in separate .stdout.txt, .stderr.txt, and .meta.txt
+files under:
+C:\Users\seida\.copilot\session-state\8942b0ed-4943-4b6a-be86-6fd40765cbd1\files\release-pipeline-evidence
+An absent stderr/stdout file is an empty stream. Downloads and tool
+installations are represented by their own metadata/logs. Times below are
+the timestamps reported by the fresh PowerShell processes (+03:00).
+
+SDK discovery and integrity
+---------------------------
+Actual Flutter SDK root: C:\VEN_SDK\flutter\flutter
+The parent C:\VEN_SDK\flutter is not the SDK root. The nested root contains
+bin, packages, and .git. It has bin\flutter.bat,
+bin\cache\dart-sdk, packages\flutter_tools\pubspec.yaml, and
+bin\cache\flutter_tools.snapshot. It does not have a legacy root `version`
+file; this 3.50.1 checkout reports the `omit-legacy-version` feature and
+identifies itself through Git tag 3.50.1.
+Git remote: stable...origin/stable, commit
+ae9b586f34a8443573f82ef57c3bf914a908cbf7, clean working tree.
+android\local.properties points at C:\VEN_SDK\flutter\flutter.
+
+The two pre-existing project ZIP candidates were hashed, then tested with
+Python zipfile.testzip; both failed with BadZipFile and were not extracted:
+- flutter_windows_3.50.1-stable.zip, 1,022,568 bytes,
+  SHA-256 160FA1804C6FA613960768B9F8DF4891383E8A5DE68066A551BB97885DCAE329
+- flutter_windows_latest.zip, 97,442,470 bytes,
+  SHA-256 0B4FFAFE9F67716632AEEACCA36C00FFB1F1EAD06D893B1A1A61502FEC00B65D
+These are not accepted as official SDK archives. The usable SDK is the clean
+tagged checkout, not an extraction from either candidate.
+
+Command results
+---------------
+All paths below are relative to the evidence directory above.
+
+Command | Working directory | Timestamp (+03:00) | Exit | Relevant result
+--- | --- | --- | --- | ---
+`"C:\VEN_SDK\flutter\flutter\bin\flutter.bat" --version` | C:\VEN_APP | 11:23:54.8907004–11:24:03.6449181 | 0 | Flutter 3.50.1 stable, Dart 3.14.0 (`flutter-version.*`)
+`"C:\VEN_SDK\flutter\flutter\bin\dart.bat" --version` | C:\VEN_APP | 11:24:03.6761069–11:24:04.9111702 | 0 | Dart 3.14.0 (`dart-version.*`)
+`flutter doctor -v` | C:\VEN_APP | 11:25:25.7927663–11:25:32.2612361 | 0 | Flutter/network pass; Android SDK absent; Chrome and Visual Studio unavailable (`flutter-doctor.*`)
+`flutter pub get` | C:\VEN_APP | 11:25:32.4830790–11:25:56.6929682 | 0 | Dependencies resolved; lockfile reports 4 dependency changes (`flutter-pub-get.*`)
+`flutter analyze` | C:\VEN_APP | 14:12:19.1720917–14:14:57.4231999 | 1 | 56 info-level deprecation diagnostics, no errors/warnings (`flutter-analyze-final.*`)
+`flutter analyze --no-fatal-infos` | C:\VEN_APP | 14:17:39.9305461–14:18:02.4504735 | 0 | Same 56 informational diagnostics; no fatal diagnostics (`flutter-analyze-nonfatal-infos.*`)
+`flutter test` (after removing invalid `_baseUrl` constructor parameter) | C:\VEN_APP | 12:02:19.8159486–12:03:43.0005062 | 0 | All tests passed: 139 passed, 5 skipped (`flutter-test-after-fix.*`)
+`flutter build apk --release --no-pub` | C:\VEN_APP | 14:18:02.5165039–14:18:05.2175284 | 1 | `[!] No Android SDK found` (`flutter-build-apk-release.*`)
+`flutter build appbundle --release --no-pub` | C:\VEN_APP | 14:18:05.2521789–14:18:07.7859056 | 1 | `[!] No Android SDK found` (`flutter-build-appbundle-release.*`)
+`C:\VEN_APP\.venv\Scripts\python.exe manage.py test` | C:\VEN_APP | 14:32:01.2879006–14:37:19.2327570 | 0 | 209 tests passed (`django-full-tests-after-upgrades.*`)
+`C:\VEN_APP\.venv\Scripts\python.exe manage.py check` | C:\VEN_APP | 14:32:18.4652891–14:32:21.9161434 | 0 | No system-check issues (`django-check-final.*`)
+`C:\VEN_APP\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run` | C:\VEN_APP | 14:32:21.9161434–14:32:25.5010493 | 0 | No changes detected (`django-migrations-final.*`)
+`C:\VEN_APP\.venv\Scripts\python.exe -m pip check` | C:\VEN_APP | 14:31:59.2478920–14:32:01.6099396 | 0 | No broken requirements (`pip-check-final.*`)
+`C:\VEN_APP\.venv\Scripts\python.exe -m pip_audit --local` (before fixes) | C:\VEN_APP | 14:21:47.3830559–14:22:44.3326816 | 1 | 47 advisories across bleach, djangorestframework, Pillow (`pip-audit-local.*`)
+`C:\VEN_APP\.venv\Scripts\python.exe -m pip install -r requirements.txt --disable-pip-version-check` | C:\VEN_APP | 14:25:14.6287448–14:31:24.7864487 | 0 | Installed DRF 3.18.2, Pillow 13.0.0, bleach 6.4.0 (`pip-install-remediated-requirements.*`)
+`C:\VEN_APP\.venv\Scripts\python.exe -m pip_audit --local` (after fixes) | C:\VEN_APP | 14:32:01.6443951–14:32:18.4466152 | 0 | No known vulnerabilities (`pip-audit-final.*`)
+`npm.cmd audit --omit=dev --json` | C:\VEN_APP\firestore-tests | 14:12:19.8506383–14:12:55.5800227 | 0 | 0 production vulnerabilities (`npm-audit-production.*`)
+`npm.cmd audit --json` | C:\VEN_APP\firestore-tests | 14:12:56.6462092–14:13:05.8483108 | 1 | 10 dev/test vulnerabilities: 6 high, 3 moderate, 1 low (`npm-audit-full.*`)
+`npm.cmd audit fix --dry-run` | C:\VEN_APP\firestore-tests | 14:39:00.5493273–14:39:20.9635280 | 1 | Reports 10 dev/test vulnerabilities; no package or lockfile change made (`npm-audit-fix-dry-run.*`)
+`adb devices -l` | C:\VEN_APP | 14:35:36.8661569–14:35:37.3532361 | 9009 | ADB executable unavailable (`adb-devices.*`)
+
+Android tooling attempts
+-----------------------
+Official Google repository metadata was downloaded successfully and parsed.
+For cmdline-tools;latest, the official Windows package is
+commandlinetools-win-17093898_latest.zip with published SHA-1
+967ec3b35648fec8bb5720e2745b04073767a1ce. The actual archive download did
+not complete, so its checksum was not claimed as verified and it was not
+extracted:
+- curl.exe -L --fail --silent --show-error --max-time 300
+  https://dl.google.com/android/repository/commandlinetools-win-17093898_latest.zip
+  -o C:\Users\seida\.copilot\session-state\8942b0ed-4943-4b6a-be86-6fd40765cbd1\files\release-pipeline-evidence\commandlinetools-win-17093898_latest.zip
+  C:\VEN_APP; 12:52:21.4334082–12:57:21.5521268; exit 28;
+  6,552,720 of 148,405,829 bytes received.
+- curl.exe -C - -L --fail --silent --show-error --max-time 240
+  https://dl.google.com/android/repository/commandlinetools-win-17093898_latest.zip
+  -o C:\Users\seida\.copilot\session-state\8942b0ed-4943-4b6a-be86-6fd40765cbd1\files\release-pipeline-evidence\commandlinetools-win-17093898_latest.zip
+  C:\VEN_APP;
+  13:28:12.6696064–13:32:12.7987094; exit 28;
+  partial reached 9,256,862 bytes.
+
+Microsoft OpenJDK 17.0.21.103 was found in the official WinGet source. Its
+published MSI SHA-256 was
+156e89756710ea568651596b5716e6fd00072f033971a9db8dd0b390332407a2.
+`winget.exe install --id Microsoft.OpenJDK.17 --exact --version
+17.0.21.103 --source winget --scope user --accept-package-agreements
+--accept-source-agreements --disable-interactivity --silent` exited
+-1978335216 with “No applicable installer found.” Only Java 27.0.1 is
+installed. No JDK archive was accepted or extracted.
+
+Release configuration and signing
+----------------------------------
+- Application ID: com.venapp.app; display name: VEN APP.
+- pubspec version: 1.0.0+1 (version name 1.0.0, code 1).
+- compileSdk/targetSdk: 36. Release build type is defined and rejects
+  missing key.properties / keystore values.
+- Main manifest permissions: INTERNET, ACCESS_NETWORK_STATE,
+  POST_NOTIFICATIONS. Firebase default notification channel is
+  news_updates; native channel name is “News updates” and importance is high.
+- Release manifest removes advertising ID/ad-services permissions.
+- No active-project android\key.properties or keystore (.jks, .keystore,
+  .p12, .pfx) was found. No signing material was created, copied, exposed,
+  or used. The existing external worktree key candidate remains unverified
+  against the owner’s Play Console and must not be used without authorization.
+- No Android SDK environment variables are set. Gradle 9.3.1 and AGP 9.1.0
+  are configured, but the SDK is missing and the Gradle wrapper distribution
+  is not cached; release Flutter builds stopped before Gradle.
+- No release APK, AAB, or current-source release ZIP exists. The
+  2026-12-03 clean ZIP is historical and was not treated as this run’s output.
+
+Security and remaining gates
+----------------------------
+The high-confidence source-marker scan found no private-key PEM, AWS access
+key, GitHub token, or Slack token patterns in active source/config paths.
+Firebase client config files were excluded because their client API keys are
+not owner secrets. This was a bounded pattern scan, not a full secret-scanner
+certification.
+
+The owner must install an approved Android SDK (API 36, Build Tools 36.0.0,
+platform-tools/ADB) and supported JDK, accept licenses in the normal SDK
+Manager, select and verify the owner-controlled Play upload certificate,
+then configure ignored android\key.properties locally. Do not send key
+material in chat or source control. Re-run Gradle signing validation, build
+signed APK/AAB, test on device, and only then create/verify the release ZIP.
+The npm development/test dependency advisories remain open; no forced or
+breaking dependency update was applied. No live Firebase/Render or Play
+Console checks were performed.

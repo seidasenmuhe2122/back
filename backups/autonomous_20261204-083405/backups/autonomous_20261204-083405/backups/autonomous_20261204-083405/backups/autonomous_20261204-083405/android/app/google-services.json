@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "993857352345",
+    "project_id": "ven-app-eefd2",
+    "storage_bucket": "ven-app-eefd2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:993857352345:android:7870e9e2ed048b9d84fe08",
+        "android_client_info": {
+          "package_name": "com.venapp.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBOxr4MPo7vkUV-O0D2LQcjVIEsPLQtTlI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

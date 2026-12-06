@@ -1,0 +1,12 @@
+VEN APP Android release 1.0.0
+Version code: 1
+Application ID: com.venapp.app
+
+This is a locally built and signed Android release package. It includes an APK
+for owner-approved device testing and an Android App Bundle for the owner's
+first Google Play Console setup and internal-track upload.
+
+The package ID, display name (VEN APP), version, and signing certificate were
+verified from the release artifacts. The app has not been uploaded or
+published. Physical-device regression testing and Google Play Console
+upload-certificate association are still pending.

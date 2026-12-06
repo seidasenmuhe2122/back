@@ -1,0 +1,32 @@
+First Google Play Console setup and upload
+
+1. Create a Google Play Console developer account and create a new app.
+   Set the application ID to com.venapp.app and the app name to VEN APP.
+2. In App integrity, enroll in Play App Signing. Keep the existing
+   venapp-upload keystore and its passwords backed up securely outside source
+   control. Do not generate or replace the upload key as part of this release.
+3. During upload-key setup, register or select the venapp-upload certificate.
+   Compare the certificate shown by Play Console with this SHA-256 fingerprint:
+   73:E3:80:B5:B5:92:F2:48:70:A0:61:FE:FE:33:35:4A:97:EB:54:97:D3:B6:CC:BF:32:FB:19:E3:CF:07:36:09
+   Stop if it does not match. This report does not claim that a match has
+   already occurred.
+4. Complete the store listing, privacy policy, app-access instructions,
+   content rating, data-safety form, target-audience and advertising
+   declarations, and supported countries/pricing as applicable.
+5. Upload VEN-APP-1.0.0+1.aab to an internal testing track first. Review
+   Play's pre-launch report and policy notices, add owner-approved testers,
+   then verify the installed Play build before considering broader rollout.
+6. Do not submit to production or publish until device regression, Play
+   certificate association, policy declarations, and all owner approvals are
+   complete.
+
+Physical-device test before upload:
+- On the Android phone, enable Developer options and USB debugging.
+- Connect with a data-capable USB cable and approve the computer's debugging
+  prompt on the phone.
+- Run:
+  C:\VEN_SDK\android\platform-tools\adb.exe devices -l
+- Confirm the device state is "device", then install the signed APK:
+  C:\VEN_SDK\android\platform-tools\adb.exe install -r C:\VEN_APP\release-output\VEN-APP-1.0.0+1\VEN-APP-1.0.0+1.apk
+- Exercise sign-in, core navigation, Firebase-backed flows, notifications,
+  and venapp://article/ deep links. Record device model and Android version.

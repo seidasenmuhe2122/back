@@ -1,0 +1,110 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:royal_pro_flutter/services/bookmark_service.dart';
+import 'package:royal_pro_flutter/services/deep_link_service.dart';
+import 'package:royal_pro_flutter/services/language_service.dart';
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  group('DeepLinkService', () {
+    test('extracts numeric article IDs from supported paths', () {
+      expect(
+        DeepLinkService.extractArticleIdFromUri(
+          Uri.parse('https://news.example/article/123'),
+        ),
+        '123',
+      );
+      expect(
+        DeepLinkService.extractArticleIdFromUri(
+          Uri.parse('https://news.example/articles/456/'),
+        ),
+        '456',
+      );
+    });
+
+    group('LanguageService', () {
+      test(
+        'persists supported language choices and defaults to English',
+        () async {
+          expect((await LanguageService.loadSavedLocale()).languageCode, 'en');
+
+          await LanguageService.saveLocale(const Locale('am'));
+
+          expect((await LanguageService.loadSavedLocale()).languageCode, 'am');
+        },
+      );
+
+      test('rejects unsupported locales', () async {
+        await expectLater(
+          LanguageService.saveLocale(const Locale('fr')),
+          throwsArgumentError,
+        );
+      });
+    });
+
+    test('rejects missing or nonnumeric article IDs', () {
+      expect(DeepLinkService.extractArticleIdFromUri(null), isNull);
+      expect(
+        DeepLinkService.extractArticleIdFromUri(
+          Uri.parse('https://news.example/article/latest'),
+        ),
+        isNull,
+      );
+      expect(
+        DeepLinkService.extractArticleIdFromUri(
+          Uri.parse('https://news.example/'),
+        ),
+        isNull,
+      );
+    });
+
+    test('builds a normalized article URL', () {
+      expect(
+        DeepLinkService.buildArticleUrl(
+          articleId: '42',
+          baseUrl: 'https://news.example///',
+        ),
+        'https://news.example/article/42',
+      );
+    });
+  });
+
+  group('BookmarkService', () {
+    test('toggles a saved article and returns most recent first', () async {
+      await BookmarkService.toggleBookmark(
+        articleId: 1,
+        title: 'First',
+        summary: 'Summary',
+      );
+      await BookmarkService.toggleBookmark(
+        articleId: 2,
+        title: 'Second',
+        summary: 'Summary',
+        imageUrl: 'https://images.example.test/second.jpg',
+        publisherName: 'Local News',
+        publishedAt: DateTime.utc(2026, 11, 12),
+      );
+
+      final bookmarks = await BookmarkService.getBookmarks();
+      expect(bookmarks.map((item) => item.id), [2, 1]);
+      expect(await BookmarkService.getBookmarkedIds(), {1, 2});
+      expect(
+        bookmarks.first.imageUrl,
+        'https://images.example.test/second.jpg',
+      );
+      expect(bookmarks.first.publisherName, 'Local News');
+      expect(bookmarks.first.publishedAt, DateTime.utc(2026, 11, 12));
+
+      await BookmarkService.toggleBookmark(
+        articleId: 1,
+        title: 'First',
+        summary: 'Summary',
+      );
+      expect(await BookmarkService.getBookmarkedIds(), {2});
+    });
+  });
+}

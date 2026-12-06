@@ -1,0 +1,277 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function roleDocument(role) {
+      return exists(/databases/$(database)/documents/adminRoles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/adminRoles/$(request.auth.uid)).data.role == role
+        && get(/databases/$(database)/documents/adminRoles/$(request.auth.uid)).data.active != false;
+    }
+    function hasRole(role) {
+      return verified() && request.auth.token.keys().hasAny(['role'])
+        && request.auth.token.role == role && roleDocument(role);
+    }
+    function isSuperAdmin() { return hasRole('superadmin'); }
+    function isEditor() { return hasRole('editor'); }
+    function isContentAdmin() { return isSuperAdmin() || isEditor(); }
+    function isAuthor() { return hasRole('author'); }
+    function accountIsActive(uid) {
+      return !exists(/databases/$(database)/documents/users/$(uid))
+        || (get(/databases/$(database)/documents/users/$(uid)).data.isActive != false
+          && !('accountDeletionRequestedAt' in get(/databases/$(database)/documents/users/$(uid)).data));
+    }
+    function validFeedbackStatus() { return request.resource.data.status in ['open', 'reviewed', 'resolved', 'archived']; }
+
+    match /news/{articleId} {
+      allow read: if resource.data.status == 'published' || isContentAdmin()
+        || (isAuthor() && resource.data.authorUid == request.auth.uid);
+      allow create: if isContentAdmin() && request.resource.data.status in ['draft', 'published', 'archived']
+        && request.resource.data.title is string && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 180
+        && request.resource.data.slug is string && request.resource.data.slug.size() <= 220
+        && request.resource.data.content is string && request.resource.data.content.size() <= 150000
+        && request.resource.data.summary is string && request.resource.data.summary.size() <= 5000
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow update: if isContentAdmin()
+        && request.resource.data.status in ['draft', 'published', 'archived']
+        && request.resource.data.title is string && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 180
+        && request.resource.data.content is string && request.resource.data.content.size() <= 150000
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if isSuperAdmin();
+
+      match /images/{imageId} {
+        allow read: if imageId == 'cover' && (get(/databases/$(database)/documents/news/$(articleId)).data.status == 'published' || isContentAdmin());
+        allow create, update: if imageId == 'cover' && isContentAdmin()
+          && request.resource.data.keys().hasOnly(['data', 'contentType', 'size', 'updatedAt'])
+          && request.resource.data.data is bytes
+          && request.resource.data.data.size() <= 921600
+          && request.resource.data.contentType in ['image/jpeg', 'image/png', 'image/webp']
+          && request.resource.data.size == request.resource.data.data.size();
+        allow delete: if imageId == 'cover' && isContentAdmin();
+      }
+    }
+
+    match /categories/{categoryId} {
+      allow read: if resource.data.isActive == true || isContentAdmin();
+      allow create, update: if isContentAdmin()
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.slug is string && request.resource.data.slug.size() <= 100
+        && request.resource.data.isActive is bool;
+      allow delete: if isSuperAdmin();
+    }
+    match /tags/{tagId} {
+      allow read: if true;
+      allow create, update: if isContentAdmin()
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.slug is string && request.resource.data.slug.size() <= 80;
+      allow delete: if isSuperAdmin();
+    }
+    match /adminRoles/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isContentAdmin());
+      allow write: if false;
+    }
+    match /users/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isContentAdmin());
+      allow create: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasAll(['uid', 'username', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && request.resource.data.uid == userId && request.resource.data.role == 'subscriber'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.username is string && request.resource.data.username.size() <= 64
+        && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 120
+        && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+      allow update: if (signedIn() && request.auth.uid == userId && accountIsActive(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['username', 'displayName', 'photoUrl', 'updatedAt', 'accountDeletionRequestedAt'])
+        && request.resource.data.uid == resource.data.uid && request.resource.data.role == resource.data.role
+        && request.resource.data.updatedAt == request.time)
+        || (isSuperAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isActive', 'moderatedAt', 'moderatedBy'])
+          && request.resource.data.isActive is bool
+          && request.resource.data.moderatedBy == request.auth.uid);
+      allow delete: if signedIn() && request.auth.uid == userId
+        && resource.data.role == 'subscriber' && 'accountDeletionRequestedAt' in resource.data
+        && !exists(/databases/$(database)/documents/adminRoles/$(userId));
+      match /bookmarks/{bookmarkId} {
+        allow read: if signedIn() && request.auth.uid == userId;
+        allow create, update: if signedIn() && request.auth.uid == userId && accountIsActive(userId)
+          && request.resource.data.keys().hasOnly(['articleId', 'title', 'summary', 'categoryName', 'imageUrl', 'savedAt'])
+          && request.resource.data.articleId is string
+          && bookmarkId == request.resource.data.articleId
+          && request.resource.data.title is string && request.resource.data.summary is string
+          && request.resource.data.categoryName is string && request.resource.data.savedAt == request.time;
+        allow delete: if signedIn() && request.auth.uid == userId;
+      }
+      match /devices/{deviceId} {
+        allow read, delete: if signedIn() && request.auth.uid == userId;
+        allow create, update: if signedIn() && request.auth.uid == userId && accountIsActive(userId)
+          && request.resource.data.keys().hasOnly(['token', 'platform', 'deviceName', 'updatedAt'])
+          && request.resource.data.token is string && request.resource.data.token.size() > 20
+          && request.resource.data.token.size() <= 4096;
+      }
+      match /notificationTopics/{topicId} {
+        allow read: if signedIn() && request.auth.uid == userId || isContentAdmin();
+        allow write: if false;
+      }
+      match /likes/{articleId} {
+        allow read: if signedIn() && request.auth.uid == userId || isContentAdmin();
+        allow write: if false;
+      }
+    }
+    match /userProfiles/{userId} {
+      allow read: if signedIn() && request.auth.uid == userId || isContentAdmin();
+      allow create, update: if signedIn() && request.auth.uid == userId && accountIsActive(userId)
+        && request.resource.data.keys().hasOnly(['userId', 'bio', 'favoriteCategories', 'notificationsEnabled', 'lastSeenAt'])
+        && request.resource.data.userId == userId;
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+    match /notificationPreferences/{userId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn() && request.auth.uid == userId && accountIsActive(userId)
+        && request.resource.data.keys().hasOnly(['enabled', 'articlesEnabled', 'announcementsEnabled'])
+        && (!('enabled' in request.resource.data) || request.resource.data.enabled is bool)
+        && (!('articlesEnabled' in request.resource.data) || request.resource.data.articlesEnabled is bool)
+        && (!('announcementsEnabled' in request.resource.data) || request.resource.data.announcementsEnabled is bool);
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+    match /notificationHistory/{notificationId} {
+      allow read: if signedIn() && (resource.data.userUid == request.auth.uid || isContentAdmin());
+      allow update: if signedIn() && accountIsActive(request.auth.uid)
+        && resource.data.userUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt'])
+        && request.resource.data.readAt == request.time;
+      allow delete: if signedIn() && resource.data.userUid == request.auth.uid;
+      allow create: if false; // Render notification gateway uses Admin SDK.
+    }
+    match /publicAnnouncements/{announcementId} {
+      allow read: if resource.data.status == 'published' && resource.data.audience == 'all' || isContentAdmin();
+      allow create, update: if isContentAdmin()
+        && request.resource.data.title is string && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.body is string && request.resource.data.body.size() <= 4000
+        && request.resource.data.status in ['published', 'unpublished'];
+      allow delete: if isSuperAdmin();
+    }
+    match /appSettings/{settingsId} {
+      allow read: if settingsId == 'public';
+      allow create: if settingsId == 'public' && isSuperAdmin()
+        && request.resource.data.keys().hasOnly([
+          'adsEnabled', 'bannerAdUnitId', 'nativeAdUnitId', 'interstitialAdUnitId',
+          'rewardedAdUnitId', 'maintenanceMode', 'maintenanceMessage', 'minimumAppVersion', 'latestAppVersion',
+          'supportEmail', 'privacyPolicyUrl', 'termsUrl', 'accountDeletionUrl', 'updatedAt'
+        ]) && (!('maintenanceMessage' in request.resource.data) ||
+          (request.resource.data.maintenanceMessage is string && request.resource.data.maintenanceMessage.size() <= 500))
+        && (!('maintenanceMode' in request.resource.data) || request.resource.data.maintenanceMode is bool)
+        && (!('adsEnabled' in request.resource.data) || request.resource.data.adsEnabled is bool)
+        && (!('bannerAdUnitId' in request.resource.data) || request.resource.data.bannerAdUnitId is string)
+        && (!('nativeAdUnitId' in request.resource.data) || request.resource.data.nativeAdUnitId is string)
+        && (!('interstitialAdUnitId' in request.resource.data) || request.resource.data.interstitialAdUnitId is string)
+        && (!('rewardedAdUnitId' in request.resource.data) || request.resource.data.rewardedAdUnitId is string);
+      allow update: if settingsId == 'public' && isSuperAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'adsEnabled', 'bannerAdUnitId', 'nativeAdUnitId', 'interstitialAdUnitId',
+          'rewardedAdUnitId', 'maintenanceMode', 'maintenanceMessage', 'minimumAppVersion', 'latestAppVersion',
+          'supportEmail', 'privacyPolicyUrl', 'termsUrl', 'accountDeletionUrl', 'updatedAt'
+        ]) && (!('maintenanceMessage' in request.resource.data) ||
+          (request.resource.data.maintenanceMessage is string && request.resource.data.maintenanceMessage.size() <= 500))
+        && (!('maintenanceMode' in request.resource.data) || request.resource.data.maintenanceMode is bool)
+        && (!('adsEnabled' in request.resource.data) || request.resource.data.adsEnabled is bool)
+        && (!('bannerAdUnitId' in request.resource.data) || request.resource.data.bannerAdUnitId is string)
+        && (!('nativeAdUnitId' in request.resource.data) || request.resource.data.nativeAdUnitId is string)
+        && (!('interstitialAdUnitId' in request.resource.data) || request.resource.data.interstitialAdUnitId is string)
+        && (!('rewardedAdUnitId' in request.resource.data) || request.resource.data.rewardedAdUnitId is string);
+      allow delete: if false;
+    }
+    match /adminSettings/{settingsId} {
+      allow read: if isContentAdmin();
+      allow create: if isSuperAdmin()
+        && request.resource.data.keys().hasOnly([
+          'adsEnabled', 'bannerAdUnitId', 'nativeAdUnitId', 'interstitialAdUnitId',
+          'rewardedAdUnitId', 'maintenanceMode', 'maintenanceMessage', 'minimumAppVersion', 'latestAppVersion',
+          'supportEmail', 'privacyPolicyUrl', 'termsUrl', 'accountDeletionUrl', 'updatedAt', 'updatedBy'
+        ]) && request.resource.data.updatedBy == request.auth.uid
+        && (!('maintenanceMessage' in request.resource.data) ||
+          (request.resource.data.maintenanceMessage is string && request.resource.data.maintenanceMessage.size() <= 500))
+        && (!('maintenanceMode' in request.resource.data) || request.resource.data.maintenanceMode is bool)
+        && (!('adsEnabled' in request.resource.data) || request.resource.data.adsEnabled is bool);
+      allow update: if isSuperAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'adsEnabled', 'bannerAdUnitId', 'nativeAdUnitId', 'interstitialAdUnitId',
+          'rewardedAdUnitId', 'maintenanceMode', 'maintenanceMessage', 'minimumAppVersion', 'latestAppVersion',
+          'supportEmail', 'privacyPolicyUrl', 'termsUrl', 'accountDeletionUrl', 'updatedAt', 'updatedBy'
+        ]) && request.resource.data.updatedBy == request.auth.uid
+        && (!('maintenanceMessage' in request.resource.data) ||
+          (request.resource.data.maintenanceMessage is string && request.resource.data.maintenanceMessage.size() <= 500))
+        && (!('maintenanceMode' in request.resource.data) || request.resource.data.maintenanceMode is bool)
+        && (!('adsEnabled' in request.resource.data) || request.resource.data.adsEnabled is bool);
+      allow delete: if false;
+    }
+    match /feedback/{feedbackId} {
+      allow create: if signedIn() && accountIsActive(request.auth.uid)
+        && feedbackId == request.auth.uid
+        && !exists(/databases/$(database)/documents/feedback/$(request.auth.uid))
+        && request.resource.data.keys().hasOnly(['name', 'email', 'category', 'message', 'userUid', 'status', 'createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.category in ['bug', 'suggestion', 'question', 'other']
+        && request.resource.data.message is string && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 2000
+        && request.resource.data.userUid == request.auth.uid
+        && request.resource.data.status == 'open' && request.resource.data.createdAt == request.time;
+      allow read: if isContentAdmin() || (signedIn() && resource.data.userUid == request.auth.uid);
+      allow update: if isContentAdmin() && validFeedbackStatus()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedBy', 'reviewedAt'])
+        && request.resource.data.reviewedBy == request.auth.uid;
+      allow delete: if isSuperAdmin();
+    }
+    match /analyticsEvents/{eventId} {
+      allow create: if signedIn() && accountIsActive(request.auth.uid)
+        && request.resource.data.userUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['userUid', 'event', 'screen', 'articleId', 'createdAt'])
+        && request.resource.data.event is string && request.resource.data.event.size() <= 64
+        && request.resource.data.createdAt == request.time;
+      allow read: if isContentAdmin();
+      allow update, delete: if false;
+    }
+    match /auditLogs/{logId} {
+      allow read: if isContentAdmin();
+      allow create: if isContentAdmin()
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['actorUid', 'actorRole', 'action', 'entityType', 'entityId', 'details', 'createdAt'])
+        && request.resource.data.action is string && request.resource.data.action.size() <= 100
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+    match /adminNotifications/{campaignId} {
+      allow read: if isContentAdmin();
+      allow write: if false; // Render notification gateway only.
+      match /deliveries/{deliveryId} {
+        allow read: if isContentAdmin();
+        allow write: if false;
+      }
+    }
+    match /articleGallery/{galleryId} {
+      allow read: if isContentAdmin() ||
+        get(/databases/$(database)/documents/news/$(resource.data.articleId)).data.status == 'published';
+      allow write: if isContentAdmin();
+      match /images/{imageId} {
+        allow read: if isContentAdmin();
+        allow create, update: if isContentAdmin() && imageId == 'image'
+          && request.resource.data.data is bytes
+          && request.resource.data.data.size() <= 921600
+          && request.resource.data.contentType in ['image/jpeg', 'image/png', 'image/webp'];
+        allow delete: if isContentAdmin();
+      }
+    }
+    match /comments/{commentId} { allow read: if isContentAdmin(); allow write: if false; }
+    match /userReports/{reportId} { allow read: if isContentAdmin(); allow write: if false; }
+    match /newsletterSubscribers/{subscriberId} { allow read: if isContentAdmin(); allow write: if false; }
+    match /newsletterBroadcasts/{broadcastId} { allow read: if isContentAdmin(); allow write: if false; }
+    match /dashboardWidgets/{widgetId} { allow read: if isContentAdmin(); allow write: if false; }
+    match /dashboardWidgetPreferences/{userId} { allow read: if isContentAdmin(); allow write: if false; }
+    match /adSenseReports/{reportId} { allow read: if isContentAdmin(); allow write: if false; }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
