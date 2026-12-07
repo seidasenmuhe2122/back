@@ -33,6 +33,7 @@ class NotificationGatewayChannelTests(SimpleTestCase):
             {
                 'title': 'New announcement',
                 'body': 'A new update is available.',
+                'link_url': 'https://example.com/news',
                 'idempotency_key': 'a' * 32,
             },
             format='json',
@@ -53,8 +54,71 @@ class NotificationGatewayChannelTests(SimpleTestCase):
         message = send.call_args.args[0]
         self.assertEqual(message.notification.title, 'New announcement')
         self.assertEqual(message.notification.body, 'A new update is available.')
+        self.assertEqual(message.data['link_url'], 'https://example.com/news')
         self.assertEqual(message.android.priority, 'high')
         self.assertEqual(message.android.notification.channel_id, 'news_updates_v2')
         self.assertEqual(message.android.notification.sound, 'default')
         self.assertEqual(message.apns.headers['apns-priority'], '10')
         self.assertEqual(message.apns.payload.aps.sound, 'default')
+
+    def test_push_rejects_non_https_tap_through_links(self):
+        request = APIRequestFactory().post(
+            '/api/v1/admin/notifications/',
+            {
+                'title': 'New announcement',
+                'body': 'A new update is available.',
+                'link_url': 'javascript:alert(1)',
+                'idempotency_key': 'b' * 32,
+            },
+            format='json',
+        )
+        force_authenticate(
+            request,
+            user=SimpleNamespace(
+                uid='superadmin-1',
+                pk='superadmin-1',
+                is_authenticated=True,
+            ),
+        )
+
+        response = NotificationGatewayView.as_view()(request)
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('link_url', response.data)
+
+    @patch('news.notification_gateway.firestore_client')
+    def test_delete_clears_only_completed_history(self, firestore_client):
+        sent = MagicMock(reference='sent-reference')
+        sent.to_dict.return_value = {'status': 'sent'}
+        failed = MagicMock(reference='failed-reference')
+        failed.to_dict.return_value = {'status': 'failed'}
+        sending = MagicMock(reference='sending-reference')
+        sending.to_dict.return_value = {'status': 'sending'}
+        pending = MagicMock(reference='pending-reference')
+        pending.to_dict.return_value = {'status': 'pending'}
+
+        db = MagicMock()
+        collection = db.collection.return_value
+        collection.stream.return_value = [sent, failed, sending, pending]
+        batch = db.batch.return_value
+        firestore_client.return_value = db
+
+        request = APIRequestFactory().delete('/api/v1/admin/notifications/')
+        force_authenticate(
+            request,
+            user=SimpleNamespace(
+                uid='superadmin-1',
+                pk='superadmin-1',
+                is_authenticated=True,
+            ),
+        )
+
+        response = NotificationGatewayView.as_view()(request)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {'deleted_count': 2})
+        self.assertEqual(
+            [call.args[0] for call in batch.delete.call_args_list],
+            ['sent-reference', 'failed-reference'],
+        )
+        batch.commit.assert_called_once_with()

@@ -62,9 +62,9 @@ These pages are configured in this project but were not deployed from this works
 `render.yaml` provisions a stateless Python service with no `DATABASE_URL` and no migration step. Configure the secret `FIREBASE_SERVICE_ACCOUNT_JSON` in Render for Firebase project `ven-app-eefd2`. `DJANGO_SECRET_KEY` must remain generated/secret and `DJANGO_ALLOWED_HOSTS` must match the approved Render host. Only these paths are exposed:
 
 - `GET /healthz/`
-- `GET/POST /api/v1/admin/notifications/`
+- `GET/POST/DELETE /api/v1/admin/notifications/`
 
-The gateway verifies a non-revoked, verified Super Admin Firebase ID token and Firestore role record, applies a Firestore-backed rate limit/idempotency check, sends FCM to topic `all`, and stores campaign/audit records in Firestore.
+The gateway verifies a non-revoked, verified Super Admin Firebase ID token and Firestore role record, applies a Firestore-backed rate limit/idempotency check, sends FCM to topic `all`, and stores campaign/audit records in Firestore. `DELETE` clears completed (`sent` or `failed`) notification history and leaves pending or in-progress notifications untouched. Deploy the gateway revision before using Clear history in the app.
 
 ## Push notifications
 

@@ -81,6 +81,20 @@ def _safe_image_url(value):
     return value
 
 
+def _safe_link_url(value):
+    if value in (None, ''):
+        return None
+    if not isinstance(value, str) or len(value) > 2048:
+        raise ValidationError({'link_url': 'Notification link URL is invalid.'})
+    try:
+        parsed = urlsplit(value)
+    except ValueError as error:
+        raise ValidationError({'link_url': 'Notification link URL is invalid.'}) from error
+    if parsed.scheme != 'https' or not parsed.hostname or parsed.username is not None or parsed.password is not None:
+        raise ValidationError({'link_url': 'Notification link URL must use HTTPS.'})
+    return value
+
+
 def _claim_campaign(db, ref, payload, actor_uid):
     transaction = db.transaction()
     now = datetime.now(timezone.utc)
@@ -165,6 +179,7 @@ class NotificationGatewayView(APIView):
         if request.data.get('target_type', 'all') != 'all':
             raise ValidationError({'target_type': 'Only the all-users topic is supported.'})
         image_url = _safe_image_url(request.data.get('image_url'))
+        link_url = _safe_link_url(request.data.get('link_url'))
         key = request.headers.get('Idempotency-Key') or request.data.get('idempotency_key')
         if key is None:
             key = uuid.uuid4().hex
@@ -177,6 +192,7 @@ class NotificationGatewayView(APIView):
             'title': title,
             'body': body,
             'imageUrl': image_url,
+            'linkUrl': link_url,
             'targetType': 'all',
             'status': 'pending',
             'deliveryError': '',
@@ -193,7 +209,11 @@ class NotificationGatewayView(APIView):
             message = messaging.Message(
                 topic='all',
                 notification=messaging.Notification(title=title, body=body, image=image_url),
-                data={'source': 'ven_admin', 'notification_id': key},
+                data={
+                    'source': 'ven_admin',
+                    'notification_id': key,
+                    **({'link_url': link_url} if link_url else {}),
+                },
                 android=messaging.AndroidConfig(
                     priority='high',
                     notification=messaging.AndroidNotification(
@@ -223,3 +243,31 @@ class NotificationGatewayView(APIView):
             except Exception:
                 logger.warning('Could not persist notification failure state.')
             return Response({'id': key, 'is_sent': False, 'delivery_status': 'failed', 'detail': 'Notification delivery failed. Please retry.'}, status=503)
+
+    def delete(self, request):
+        try:
+            db = firestore_client()
+            collection = db.collection('adminNotifications')
+            batch = db.batch()
+            batch_size = 0
+            deleted_count = 0
+            for document in collection.stream():
+                data = document.to_dict() or {}
+                if data.get('status') not in {'sent', 'failed'}:
+                    continue
+                batch.delete(document.reference)
+                batch_size += 1
+                deleted_count += 1
+                if batch_size == 450:
+                    batch.commit()
+                    batch = db.batch()
+                    batch_size = 0
+            if batch_size:
+                batch.commit()
+            return Response({'deleted_count': deleted_count}, status=status.HTTP_200_OK)
+        except (FirebaseError, GoogleAPICallError, FirebaseGatewayConfigurationError) as error:
+            logger.warning(
+                'Notification history clearing failed (%s).',
+                type(error).__name__,
+            )
+            raise GatewayUnavailable() from error
